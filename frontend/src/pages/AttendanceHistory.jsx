@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
-let API = import.meta.env.VITE_API_URL || 'https://hr-attendance-1-bmbj.onrender.com';
-if (!API || API.includes('dx3c')) {
-  API = 'https://hr-attendance-1-bmbj.onrender.com';
+let API = import.meta.env.VITE_API_URL || 'https://ojhxryeefkzhgwxwgsxj.supabase.co/functions/v1/hr-attendance-api';
+if (!API || API.includes('dx3c') || API.includes('hr-attendance-1-bmbj.onrender.com')) {
+  API = 'https://ojhxryeefkzhgwxwgsxj.supabase.co/functions/v1/hr-attendance-api';
 }
 
 export default function AttendanceHistory() {

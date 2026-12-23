@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
-let API_URL = import.meta.env.VITE_API_URL || 'https://hr-attendance-1-bmbj.onrender.com';
-if (!API_URL || API_URL.includes('dx3c')) {
-  API_URL = 'https://hr-attendance-1-bmbj.onrender.com';
+let API_URL = import.meta.env.VITE_API_URL || 'https://ojhxryeefkzhgwxwgsxj.supabase.co/functions/v1/hr-attendance-api';
+if (!API_URL || API_URL.includes('dx3c') || API_URL.includes('hr-attendance-1-bmbj.onrender.com')) {
+  API_URL = 'https://ojhxryeefkzhgwxwgsxj.supabase.co/functions/v1/hr-attendance-api';
 }
 
 function ChangePassword() {
