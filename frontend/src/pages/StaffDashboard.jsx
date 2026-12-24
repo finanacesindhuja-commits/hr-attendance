@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { io } from 'socket.io-client';
 import { Geolocation } from '@capacitor/geolocation';
 
 let API_URL = import.meta.env.VITE_API_URL || 'https://ojhxryeefkzhgwxwgsxj.supabase.co/functions/v1/hr-attendance-api';
@@ -12,8 +11,6 @@ let TRACKING_URL = import.meta.env.VITE_TRACKING_URL || 'https://ojhxryeefkzhgwx
 if (!TRACKING_URL || TRACKING_URL.includes('dx3c') || TRACKING_URL.includes('hr-attendance-1-bmbj.onrender.com')) {
   TRACKING_URL = 'https://ojhxryeefkzhgwxwgsxj.supabase.co/functions/v1/hr-attendance-api';
 }
-
-let socket;
 
 function StaffDashboard() {
   const [staff, setStaff] = useState(null);
@@ -146,25 +143,18 @@ function StaffDashboard() {
 
   const [socketError, setSocketError] = useState(null);
   const [geoError, setGeoError] = useState(null);
+  const lastPingSentRef = useRef(0);
 
   const startLocationTracking = async (staffId, staffName) => {
     if (trackingActive) return;
 
     setSocketError(null);
     setGeoError(null);
-    console.log('🚀 Starting live socket tracking...');
-
-    socket = io(TRACKING_URL);
     setTrackingActive(true);
-
-    socket.on('connect_error', (err) => {
-      console.error('Socket Connection Error:', err);
-      setSocketError('Server Connection Failed');
-    });
 
     try {
       watchIdRef.current = await Geolocation.watchPosition(
-        { enableHighAccuracy: true, maximumAge: 0 },
+        { enableHighAccuracy: true, maximumAge: 5000 },
         (position, error) => {
           if (error) {
             console.error('Geolocation Error:', error);
@@ -175,6 +165,10 @@ function StaffDashboard() {
             const { latitude, longitude } = position.coords;
             setGeoError(null);
 
+            const now = Date.now();
+            if (now - lastPingSentRef.current < 10000) return;
+            lastPingSentRef.current = now;
+
             const locationData = {
               staff_id: staffId,
               name: staffName,
@@ -182,14 +176,12 @@ function StaffDashboard() {
               longitude
             };
 
-            // 1. Send via Socket (Instant)
-            if (socket && socket.connected) {
-              socket.emit('staff-location-update', locationData);
-            }
-
-            // 2. Send via REST (Reliable Fallback to Admin Server)
             axios.post(`${TRACKING_URL}/staff/update-location`, locationData)
-              .catch(err => console.error('REST location update failed', err));
+              .then(() => setSocketError(null))
+              .catch(err => {
+                console.error('REST location update failed', err);
+                setSocketError('Server Connection Failed');
+              });
           }
         }
       );
@@ -204,10 +196,7 @@ function StaffDashboard() {
       await Geolocation.clearWatch({ id: watchIdRef.current });
       watchIdRef.current = null;
     }
-    if (socket) {
-      socket.disconnect();
-      socket = null;
-    }
+    lastPingSentRef.current = 0;
     setTrackingActive(false);
   };
 
